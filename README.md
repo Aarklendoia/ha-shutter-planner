@@ -1,64 +1,61 @@
 # Shutter Planner
 
-Une intégration Home Assistant qui décide, **volet par volet**, de la position de
-vos volets roulants, et dit pourquoi : nuit, lumière du soir, chaleur, apports
-solaires, absence.
+A Home Assistant integration that decides, **shutter by shutter**, where your
+roller shutters should be, and says why: night, evening light, heat, solar gain,
+absence.
 
-> **Cette version se contente d'observer.** Elle expose ses décisions en capteurs
-> et ne pilote rien : comparez-les d'abord avec ce que vous auriez fait.
+> **This version only observes.** It exposes its decisions as sensors and drives
+> nothing: compare them first with what you would have done.
 
-*[English summary below](#english).*
+## The rules
 
-## Les règles
+For each shutter, the first rule that applies wins:
 
-Pour chaque volet, la première règle qui s'applique l'emporte :
-
-| Raison | Position | Quand |
+| Reason | Position | When |
 |---|---|---|
-| Nuit | fermé | avant l'ouverture du matin, après le crépuscule, après la fermeture générale |
-| Soirée | au choix | du crépuscule à la fermeture générale, pour laisser passer un chat par exemple |
-| Absence : soleil sur la fenêtre | position chaleur | l'été, personne à la maison |
-| Absence : apport solaire | ouvert | l'hiver, quand le soleil donne vraiment sur la fenêtre |
-| Absence : isolation | fermé | l'hiver, sinon |
-| Gardé ouvert | ouvert | un store banne est déployé, par exemple |
-| Ombrage d'été | position chaleur | toute la journée, l'été, pour les volets choisis |
-| Protection contre la chaleur | position chaleur | soleil sur la fenêtre, et pièce trop chaude ou journée chaude prévue |
-| Jour | ouvert | le reste du temps |
+| Night | closed | before the morning opening, after dusk, after the general closing |
+| Evening | your choice | from dusk to the general closing, to let a cat through for instance |
+| Away: sun on the window | heat position | in summer, nobody home |
+| Away: solar gain | open | in winter, when the sun really shines on the window |
+| Away: insulation | closed | in winter, otherwise |
+| Kept open | open | an awning is out, for instance |
+| Shaded for the summer | heat position | all day, in summer, for the shutters chosen |
+| Against the heat | heat position | sun on the window, and the room too warm or a hot day forecast |
+| Day | open | the rest of the time |
 
-- Les **pièces de vie** s'ouvrent avec l'aube, mais pas avant une heure donnée ;
-  les **chambres** à heure fixe.
-- Un volet protégé de la chaleur le reste jusqu'à 1 °C sous le seuil, même si un
-  nuage passe.
-- L'hiver, le soleil est le bienvenu : seule une pièce vraiment trop chaude est
-  protégée.
-- La **saison** vient du maximum prévu dans la journée ; elle peut être imposée
-  avec le sélecteur *Choix de la saison*.
+- **Living rooms** open with the dawn, but not before a given time; **bedrooms**
+  at a fixed time.
+- A shutter shading against the heat stays so until 1 °C below the threshold,
+  even if a cloud goes by.
+- In winter the sun is welcome: only a room really too warm is shaded.
+- The **season** comes from the day's forecast maximum; it can be forced with the
+  *Season choice* selector.
 
 ## Installation
 
-Ajoutez `https://github.com/Aarklendoia/ha-shutter-planner` au Marketplace de Home
-Assistant (*Paramètres → Marketplace*, à partir de 2026.11) ou, avant, à HACS en
-dépôt personnalisé (catégorie *Intégration*). Redémarrez, puis ajoutez
-l'intégration **Shutter Planner**.
+Add `https://github.com/Aarklendoia/ha-shutter-planner` to the Home Assistant
+Marketplace (*Settings → Marketplace*, from 2026.11) or, before that, to HACS as
+a custom repository (category *Integration*). Restart, then add the
+**Shutter Planner** integration.
 
-1. **La maison** : météo, absence, horaires et seuils.
-2. **Les façades** : leur orientation et, si vous en avez, un capteur de luminosité
-   ou la production de panneaux orientés du même côté. Sans capteur, la couverture
-   nuageuse de la météo sert à savoir si le soleil brille.
-3. **Les volets** : leur façade, leur pièce et les règles qui les concernent.
+1. **The house**: weather, absence, times and thresholds.
+2. **Facades**: their orientation and, if you have one, a light sensor or the
+   output of solar panels facing the same way. Without a sensor, the weather's
+   cloud coverage tells whether the sun shines.
+3. **Shutters**: their facade, their room and the rules that apply to them.
 
-## Les entités
+## Entities
 
-- Par volet : la **position voulue** (en %) et la **raison**.
-- Pour la maison : la **saison**, le **maximum prévu** et le **choix de la saison**.
+- Per shutter: the **position wanted** (in %) and the **reason**.
+- For the house: the **season**, the **forecast maximum** and the **season choice**.
 
-## Limites
+## Limitations
 
-- Rien n'est piloté, et les manœuvres faites à la main ne sont pas vues : ce sera
-  l'objet de la version suivante.
-- La fermeture générale doit avoir lieu avant minuit.
+- Nothing is driven, and shutters moved by hand are not seen: that is for the
+  next version.
+- The general closing must happen before midnight.
 
-## Développement
+## Development
 
 ```sh
 pip install -r requirements_test.txt ruff
@@ -66,16 +63,5 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Les règles sont dans `custom_components/shutter_planner/engine.py`, sans aucune
-dépendance à Home Assistant.
-
-## English
-
-**Shutter Planner** is a Home Assistant integration that decides where each roller
-shutter should be, and says why: night, evening light, heat, solar gain, absence.
-Each facade has its orientation and, optionally, a light sensor or solar panels to
-tell whether the sun really shines on it; each shutter has its room, its position
-against the heat and its exceptions (a sunshade, an awning, a gap for the cat).
-
-**This version only observes**: it exposes the position wanted and the reason as
-sensors and drives nothing. Shutters moved by hand are not seen yet.
+The rules live in `custom_components/shutter_planner/engine.py`, without any
+dependency on Home Assistant.
