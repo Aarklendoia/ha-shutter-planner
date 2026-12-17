@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_COVER, DOMAIN
 from .coordinator import ShutterPlannerCoordinator
+from .engine import Decision
 
 
 class HouseEntity(CoordinatorEntity[ShutterPlannerCoordinator]):
@@ -24,3 +26,26 @@ class HouseEntity(CoordinatorEntity[ShutterPlannerCoordinator]):
             name="Shutter Planner",
             entry_type=DeviceEntryType.SERVICE,
         )
+
+
+class ShutterEntity(CoordinatorEntity[ShutterPlannerCoordinator]):
+    """An entity of one shutter, on a device of its own."""
+
+    _attr_has_entity_name = True
+    key: str
+
+    def __init__(self, coordinator: ShutterPlannerCoordinator, subentry: ConfigSubentry) -> None:
+        super().__init__(coordinator)
+        self._id = subentry.subentry_id
+        self._cover = subentry.data[CONF_COVER]
+        self._attr_translation_key = self.key
+        self._attr_unique_id = f"{subentry.subentry_id}_{self.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, subentry.subentry_id)},
+            name=subentry.title,
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    @property
+    def decision(self) -> Decision | None:
+        return self.coordinator.data.decisions.get(self._id) if self.coordinator.data else None

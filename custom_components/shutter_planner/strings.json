@@ -16,16 +16,18 @@
           "hot_day": "Hot day: forecast from",
           "summer_from": "Summer: forecast from",
           "winter_below": "Winter: forecast below",
-          "max_clouds": "Full sun: clouds below"
+          "max_clouds": "Full sun: clouds below",
+          "manual_pause": "Pause after a move by hand"
         },
         "data_description": {
           "weather": "Gives the day's maximum temperature (season, hot days) and the cloud cover.",
           "away": "An alarm fully armed, a person out, or a switch turned on.",
           "cooling_setpoint": "Windows in the sun are shaded just before the room gets there.",
           "hot_day": "In summer, windows in the sun are shaded from this forecast maximum, whatever the room's temperature.",
-          "max_clouds": "For the facades without a sensor of their own."
+          "max_clouds": "For the facades without a sensor of their own.",
+          "manual_pause": "A shutter moved by hand in the day is left as it is this long. Before its opening or after everything closes, it waits for the next opening; a bedroom closed in the day waits for the night."
         },
-        "description": "Then add the facades, and the shutters of each. Nothing is driven: this version only says what it would do."
+        "description": "Then add the facades, and the shutters of each. Nothing moves until Drive the shutters is turned on."
       }
     },
     "error": {
@@ -51,14 +53,16 @@
           "hot_day": "Hot day: forecast from",
           "summer_from": "Summer: forecast from",
           "winter_below": "Winter: forecast below",
-          "max_clouds": "Full sun: clouds below"
+          "max_clouds": "Full sun: clouds below",
+          "manual_pause": "Pause after a move by hand"
         },
         "data_description": {
           "weather": "Gives the day's maximum temperature (season, hot days) and the cloud cover.",
           "away": "An alarm fully armed, a person out, or a switch turned on.",
           "cooling_setpoint": "Windows in the sun are shaded just before the room gets there.",
           "hot_day": "In summer, windows in the sun are shaded from this forecast maximum, whatever the room's temperature.",
-          "max_clouds": "For the facades without a sensor of their own."
+          "max_clouds": "For the facades without a sensor of their own.",
+          "manual_pause": "A shutter moved by hand in the day is left as it is this long. Before its opening or after everything closes, it waits for the next opening; a bedroom closed in the day waits for the night."
         }
       }
     },
@@ -188,6 +192,11 @@
     }
   },
   "entity": {
+    "button": {
+      "release_all": {
+        "name": "Release all shutters"
+      }
+    },
     "select": {
       "season_choice": {
         "name": "Season choice",
@@ -217,7 +226,7 @@
       "reason": {
         "name": "Reason",
         "state": {
-          "locked": "Moved by hand",
+          "locked": "Left as it is",
           "night": "Night",
           "evening": "Evening",
           "away_sun": "Away: sun on the window",
@@ -228,6 +237,14 @@
           "heat": "Against the heat",
           "day": "Day"
         }
+      }
+    },
+    "switch": {
+      "drive": {
+        "name": "Drive the shutters"
+      },
+      "hold": {
+        "name": "Keep as is"
       }
     }
   }

@@ -1,38 +1,59 @@
-"""Read the house, decide for every shutter. Nothing is driven here."""
+"""Read the house, decide for every shutter, and drive them when asked to."""
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
+from functools import partial
 import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import STATE_HOME, STATE_ON, STATE_OPEN, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.const import (
+    STATE_CLOSING,
+    STATE_HOME,
+    STATE_ON,
+    STATE_OPEN,
+    STATE_OPENING,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_change,
     async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import const
 from .engine import (
     DEFAULT_TMAX,
-    SHADING,
     Conditions,
     Decision,
     Room,
     Season,
     Settings,
     Shutter,
+    day_started_until,
     decide,
+    left_alone_until,
     season_of,
+    starts_day,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,6 +64,25 @@ STORAGE_VERSION = 1
 SAVE_DELAY = 10
 # An awning is out beyond this position.
 AWNING_OUT = 5
+
+# Driving, as the package it replaces did.
+# Every so often the decisions are applied again, in case a command was lost.
+APPLY_INTERVAL = timedelta(minutes=10)
+# Seconds to wait before applying: shutters moved by hand together are all seen first.
+APPLY_DELAY = 3
+# Seconds between two commands, for the radio.
+COMMAND_GAP = 2
+# A shutter this close to its position is there.
+TOLERANCE = 3
+# Further than this from the last position sent, a shutter was moved by someone else.
+HAND_GAP = 5
+# Seconds a position must hold before it counts as a move by hand.
+SETTLE = 45
+# A move this soon after a position was sent is that command's.
+OWN_MOVE = timedelta(seconds=30)
+# A shutter that moved this recently, away from its last position, may be in someone's hands.
+RECENT_MOVE = timedelta(seconds=90)
+NOT_READY = (STATE_OPENING, STATE_CLOSING, STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 type ShutterPlannerConfigEntry = ConfigEntry[ShutterPlannerCoordinator]
 
@@ -73,6 +113,8 @@ def settings_from(options: dict[str, Any]) -> Settings:
     ):
         if options.get(key) is not None:
             values[key] = float(options[key])
+    if options.get(const.CONF_MANUAL_PAUSE) is not None:
+        values[const.CONF_MANUAL_PAUSE] = timedelta(minutes=float(options[const.CONF_MANUAL_PAUSE]))
     return Settings(**values)
 
 
@@ -94,6 +136,15 @@ def _number(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _times(stored: dict[str, str] | None, known: set[str]) -> dict[str, datetime]:
+    """Times kept in storage, for the shutters that still exist."""
+    times = {}
+    for id_, value in (stored or {}).items():
+        if id_ in known and (moment := dt_util.parse_datetime(value)) is not None:
+            times[id_] = moment
+    return times
 
 
 def is_away(state: State | None) -> bool:
@@ -118,7 +169,7 @@ def keeps_open(state: State | None) -> bool:
 
 
 class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
-    """Decides again when an input changes, and every minute."""
+    """Decides again when an input changes, and every minute; drives the shutters if asked to."""
 
     config_entry: ShutterPlannerConfigEntry
 
@@ -126,10 +177,25 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         super().__init__(hass, _LOGGER, config_entry=entry, name=const.DOMAIN)
         self.settings = settings_from(dict(entry.options))
         self.forced_season: Season | None = None
+        self.driving = False
+        # The last position sent to each shutter, or seen after a move by hand.
+        self.targets: dict[str, int] = {}
+        # Shutters left alone after a move by hand, until then (UTC).
+        self.locks: dict[str, datetime] = {}
+        # Shutters opened by hand in the morning: their day has begun, until then (UTC).
+        self.days: dict[str, datetime] = {}
         self._options = entry.options
         self._facades = self._subentries(const.SUBENTRY_FACADE)
         self._shutters = self._subentries(const.SUBENTRY_SHUTTER)
-        self._shading: set[str] = set()
+        self._covers = {
+            subentry.data[const.CONF_COVER]: id_ for id_, subentry in self._shutters.items()
+        }
+        self._targeted_at: dict[str, datetime] = {}
+        self._settling: dict[str, CALLBACK_TYPE] = {}
+        self._apply_pending: CALLBACK_TYPE | None = None
+        self._applying = asyncio.Lock()
+        # The reasons as the interface names them, for the logbook.
+        self._names: dict[str, str] = {}
         self._tmax: float | None = None
         self._tmax_day = None
         self._store: Store[dict[str, Any]] = Store(
@@ -149,30 +215,64 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         }
 
     async def async_load(self) -> None:
-        """What a restart must not forget: the season chosen, the shutters shaded."""
+        """What a restart must not forget."""
         stored = await self._store.async_load() or {}
+        known = set(self._shutters)
         if season := stored.get("season"):
             self.forced_season = Season(season)
-        self._shading = set(stored.get("shading", ())) & set(self._shutters)
+        self.driving = bool(stored.get("driving", False))
+        self.targets = {
+            id_: int(value) for id_, value in stored.get("targets", {}).items() if id_ in known
+        }
+        self.locks = _times(stored.get("locks"), known)
+        self.days = _times(stored.get("days"), known)
 
     @callback
     def _save(self) -> None:
         self._store.async_delay_save(
-            lambda: {"season": self.forced_season, "shading": sorted(self._shading)}, SAVE_DELAY
+            lambda: {
+                "season": self.forced_season,
+                "driving": self.driving,
+                "targets": self.targets,
+                "locks": {id_: moment.isoformat() for id_, moment in self.locks.items()},
+                "days": {id_: moment.isoformat() for id_, moment in self.days.items()},
+            },
+            SAVE_DELAY,
         )
 
     @callback
     def async_start(self) -> None:
         """Start once Home Assistant has, when the entities have their states."""
         self.config_entry.async_on_unload(async_at_started(self.hass, self._async_started))
+        self.config_entry.async_on_unload(self._async_stop)
+
+    @callback
+    def _async_stop(self) -> None:
+        for cancel in self._settling.values():
+            cancel()
+        self._settling.clear()
+        if self._apply_pending:
+            self._apply_pending()
+            self._apply_pending = None
 
     async def _async_started(self, hass: HomeAssistant) -> None:
         unload = self.config_entry.async_on_unload
+        self._names = await self._reason_names()
         await self._async_read_forecast()
         self.async_decide()
         unload(async_track_state_change_event(hass, self._inputs(), self._input_changed))
+        unload(async_track_state_change_event(hass, list(self._covers), self._cover_changed))
         unload(async_track_time_change(hass, self._tick, second=0))
         unload(async_track_time_interval(hass, self._forecast_due, FORECAST_INTERVAL))
+        unload(async_track_time_interval(hass, self._apply_due, APPLY_INTERVAL))
+        night = self.settings.night
+        unload(
+            async_track_time_change(
+                hass, self._night, hour=night.hour, minute=night.minute, second=night.second
+            )
+        )
+        unload(self.async_add_listener(self._schedule_apply))
+        self._schedule_apply()
 
     def _inputs(self) -> list[str]:
         """Every entity a decision reads."""
@@ -271,8 +371,9 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                 if facade is None:
                     continue
                 kept = data.get(const.CONF_KEEP_OPEN)
+                shutter = shutter_from(dict(data), facade.data[const.CONF_AZIMUTH])
                 decisions[id_] = decide(
-                    shutter_from(dict(data), facade.data[const.CONF_AZIMUTH]),
+                    shutter,
                     Conditions(
                         now=now,
                         elevation=elevation,
@@ -283,14 +384,193 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                         bright=self._is_bright(facade),
                         away=away,
                         keep_open=keeps_open(self.hass.states.get(kept)) if kept else False,
-                        shading=id_ in self._shading,
+                        # Shaded: the last position sent was the one against the heat.
+                        shading=shutter.heat_position is not None
+                        and self.targets.get(id_) == shutter.heat_position,
+                        locked_until=self.locks.get(id_),
+                        day_advanced_until=self.days.get(id_),
                     ),
                     self.settings,
                 )
-            shading = {id_ for id_, decision in decisions.items() if decision.reason in SHADING}
-            if shading != self._shading:
-                self._shading = shading
-                self._save()
+            if not self.driving:
+                # Nothing is sent: what is decided stands for what would have been.
+                wanted = {
+                    id_: decision.position
+                    for id_, decision in decisions.items()
+                    if decision.position is not None
+                }
+                if any(self.targets.get(id_) != position for id_, position in wanted.items()):
+                    self.targets.update(wanted)
+                    self._save()
         plan = Plan(season, self._tmax, decisions)
         if plan != self.data:
             self.async_set_updated_data(plan)
+
+    # Driving.
+
+    @callback
+    def async_drive(self, driving: bool) -> None:
+        """Start or stop driving the shutters."""
+        self.driving = driving
+        self._save()
+        if driving:
+            self._schedule_apply()
+        self.async_update_listeners()
+
+    @callback
+    def _schedule_apply(self) -> None:
+        if self.driving and self._apply_pending is None:
+            self._apply_pending = async_call_later(self.hass, APPLY_DELAY, self._apply_now)
+
+    @callback
+    def _apply_due(self, now: datetime) -> None:
+        self._schedule_apply()
+
+    async def _apply_now(self, now: datetime) -> None:
+        self._apply_pending = None
+        await self.async_apply()
+
+    async def async_apply(self) -> None:
+        """Send each shutter its position, if it is not already there."""
+        async with self._applying:
+            if not self.driving:
+                return
+            changed = False
+            for id_, subentry in self._shutters.items():
+                # Read again at the last moment: a command takes time.
+                decision = self.data.decisions.get(id_) if self.data else None
+                cover = subentry.data[const.CONF_COVER]
+                state = self.hass.states.get(cover)
+                if not self.driving or decision is None or decision.position is None:
+                    continue
+                if state is None or state.state in NOT_READY:
+                    continue
+                current = _number(state.attributes.get("current_position"))
+                if current is None:
+                    continue
+                wanted, target = decision.position, self.targets.get(id_)
+                if abs(wanted - current) <= TOLERANCE:
+                    if target != wanted:
+                        self._target(id_, wanted)
+                        changed = True
+                    continue
+                moved_by_hand = target is None or abs(current - target) > HAND_GAP
+                if moved_by_hand and dt_util.utcnow() - state.last_changed < RECENT_MOVE:
+                    # Maybe in someone's hands: the move is seen first.
+                    continue
+                self._target(id_, wanted)
+                changed = True
+                self._log(cover, f"{current:.0f} % → {wanted} % ({self._name(decision.reason)})")
+                await self.hass.services.async_call(
+                    "cover", "set_cover_position", {"entity_id": cover, "position": wanted}
+                )
+                await asyncio.sleep(COMMAND_GAP)
+            if changed:
+                self._save()
+                self.async_decide()
+
+    @callback
+    def _target(self, id_: str, position: int) -> None:
+        self.targets[id_] = position
+        self._targeted_at[id_] = dt_util.utcnow()
+
+    def _name(self, reason: str) -> str:
+        return self._names.get(reason, reason)
+
+    async def _reason_names(self) -> dict[str, str]:
+        prefix = f"component.{const.DOMAIN}.entity.sensor.reason.state."
+        names = await async_get_translations(
+            self.hass, self.hass.config.language, "entity", {const.DOMAIN}
+        )
+        return {key.removeprefix(prefix): name for key, name in names.items() if prefix in key}
+
+    @callback
+    def _log(self, cover: str, message: str) -> None:
+        self.hass.bus.async_fire(
+            "logbook_entry",
+            {
+                "name": "Shutter Planner",
+                "message": message,
+                "domain": const.DOMAIN,
+                "entity_id": cover,
+            },
+        )
+
+    # Moves by hand.
+
+    @callback
+    def _cover_changed(self, event: Event[EventStateChangedData]) -> None:
+        """A shutter moved: once it holds still, see whose move it was."""
+        id_ = self._covers.get(event.data["entity_id"])
+        old, new = event.data["old_state"], event.data["new_state"]
+        if not self.driving or id_ is None or new is None:
+            return
+        before = old.attributes.get("current_position") if old else None
+        if new.attributes.get("current_position") == before:
+            return
+        if cancel := self._settling.pop(id_, None):
+            cancel()
+        self._settling[id_] = async_call_later(self.hass, SETTLE, partial(self._settled, id_))
+
+    @callback
+    def _settled(self, id_: str, now: datetime) -> None:
+        self._settling.pop(id_, None)
+        subentry = self._shutters[id_]
+        cover = subentry.data[const.CONF_COVER]
+        state = self.hass.states.get(cover)
+        if not self.driving or state is None or state.state in NOT_READY:
+            return
+        position = _number(state.attributes.get("current_position"))
+        if position is None:
+            return
+        position = round(position)
+        target = self.targets.get(id_)
+        since = dt_util.utcnow() - self._targeted_at.get(id_, datetime.min.replace(tzinfo=UTC))
+        if (target is not None and abs(position - target) <= HAND_GAP) or since <= OWN_MOVE:
+            return
+        before = self.data.decisions.get(id_) if self.data else None
+        local = dt_util.now()
+        self._target(id_, position)
+        if starts_day(before, position, local):
+            self.days[id_] = dt_util.as_utc(day_started_until(local))
+            self._log(cover, f"{position} % ({self._name('day')})")
+        else:
+            facade = self._facades.get(subentry.data[const.CONF_FACADE])
+            azimuth = facade.data[const.CONF_AZIMUTH] if facade else 0
+            shutter = shutter_from(dict(subentry.data), azimuth)
+            until = left_alone_until(shutter, position, local, self.settings)
+            self.locks[id_] = dt_util.as_utc(until)
+            self._log(cover, f"{position} % ({self._name('locked')}, {until:%H:%M})")
+        self._save()
+        self.async_decide()
+
+    @callback
+    def _night(self, now: datetime) -> None:
+        """Everything closes: the shutters moved by hand are released."""
+        if self.driving and self.locks:
+            self.async_release()
+
+    @callback
+    def async_hold(self, id_: str) -> None:
+        """Keep a shutter as it is, until everything closes."""
+        local = dt_util.now()
+        night = datetime.combine(local.date(), self.settings.night, local.tzinfo)
+        if local >= night:
+            night += timedelta(days=1)
+        self.locks[id_] = dt_util.as_utc(night)
+        self._save()
+        self.async_decide()
+
+    @callback
+    def async_release(self, id_: str | None = None) -> None:
+        """Give one shutter, or all of them, back to the plan."""
+        if id_ is None:
+            self.locks.clear()
+        else:
+            self.locks.pop(id_, None)
+        self._save()
+        self.async_decide()
+
+    def held_until(self, id_: str) -> datetime | None:
+        until = self.locks.get(id_)
+        return until if until is not None and until > dt_util.utcnow() else None

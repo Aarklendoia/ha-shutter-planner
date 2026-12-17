@@ -1,4 +1,4 @@
-"""Shutter Planner: decide where each roller shutter should be, and say why."""
+"""Shutter Planner: decide where each roller shutter should be, say why, and drive it."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 from .coordinator import STORAGE_VERSION, ShutterPlannerConfigEntry, ShutterPlannerCoordinator
 
-PLATFORMS = [Platform.SELECT, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ShutterPlannerConfigEntry) -> bool:

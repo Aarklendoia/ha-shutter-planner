@@ -16,16 +16,18 @@
           "hot_day": "Journée chaude : prévision à partir de",
           "summer_from": "Été : prévision à partir de",
           "winter_below": "Hiver : prévision en dessous de",
-          "max_clouds": "Plein soleil : nuages en dessous de"
+          "max_clouds": "Plein soleil : nuages en dessous de",
+          "manual_pause": "Pause après une manœuvre à la main"
         },
         "data_description": {
           "weather": "Donne la température maximale du jour (saison, journées chaudes) et la couverture nuageuse.",
           "away": "Une alarme armée en mode total, une personne sortie ou un interrupteur allumé.",
           "cooling_setpoint": "Les fenêtres au soleil sont protégées juste avant que la pièce n'y arrive.",
           "hot_day": "En été, les fenêtres au soleil sont protégées dès ce maximum prévu, quelle que soit la température de la pièce.",
-          "max_clouds": "Pour les façades sans capteur dédié."
+          "max_clouds": "Pour les façades sans capteur dédié.",
+          "manual_pause": "Un volet manœuvré à la main dans la journée est laissé tel quel pendant ce temps. Avant son ouverture ou après la fermeture générale, il attend la prochaine ouverture ; une chambre fermée dans la journée attend la nuit."
         },
-        "description": "Ajoutez ensuite les façades, puis les volets de chacune. Rien n'est piloté : cette version dit seulement ce qu'elle ferait."
+        "description": "Ajoutez ensuite les façades, puis les volets de chacune. Rien ne bouge tant que « Piloter les volets » n'est pas activé."
       }
     },
     "error": {
@@ -51,14 +53,16 @@
           "hot_day": "Journée chaude : prévision à partir de",
           "summer_from": "Été : prévision à partir de",
           "winter_below": "Hiver : prévision en dessous de",
-          "max_clouds": "Plein soleil : nuages en dessous de"
+          "max_clouds": "Plein soleil : nuages en dessous de",
+          "manual_pause": "Pause après une manœuvre à la main"
         },
         "data_description": {
           "weather": "Donne la température maximale du jour (saison, journées chaudes) et la couverture nuageuse.",
           "away": "Une alarme armée en mode total, une personne sortie ou un interrupteur allumé.",
           "cooling_setpoint": "Les fenêtres au soleil sont protégées juste avant que la pièce n'y arrive.",
           "hot_day": "En été, les fenêtres au soleil sont protégées dès ce maximum prévu, quelle que soit la température de la pièce.",
-          "max_clouds": "Pour les façades sans capteur dédié."
+          "max_clouds": "Pour les façades sans capteur dédié.",
+          "manual_pause": "Un volet manœuvré à la main dans la journée est laissé tel quel pendant ce temps. Avant son ouverture ou après la fermeture générale, il attend la prochaine ouverture ; une chambre fermée dans la journée attend la nuit."
         }
       }
     },
@@ -188,6 +192,11 @@
     }
   },
   "entity": {
+    "button": {
+      "release_all": {
+        "name": "Rendre la main sur tous les volets"
+      }
+    },
     "select": {
       "season_choice": {
         "name": "Choix de la saison",
@@ -217,7 +226,7 @@
       "reason": {
         "name": "Raison",
         "state": {
-          "locked": "Manœuvré à la main",
+          "locked": "Laissé tel quel",
           "night": "Nuit",
           "evening": "Soirée",
           "away_sun": "Absence : soleil sur la fenêtre",
@@ -228,6 +237,14 @@
           "heat": "Protection contre la chaleur",
           "day": "Jour"
         }
+      }
+    },
+    "switch": {
+      "drive": {
+        "name": "Piloter les volets"
+      },
+      "hold": {
+        "name": "Garder tel quel"
       }
     }
   }

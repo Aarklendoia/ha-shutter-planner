@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from enum import StrEnum
 
 OPEN = 100
@@ -16,6 +16,12 @@ FACING_ELEVATION = 10
 FACING_ELEVATION_UPPER = 3
 # Forecast maximum assumed until the forecast is known: no season, no shading.
 DEFAULT_TMAX = 18.0
+# Opened by hand before this hour, a shutter still at night starts its day instead.
+NOON = time(12, 0)
+# A bedroom closed by hand down to this is someone resting: left so until the night.
+RESTING = 2
+# Opened by hand beyond this, a shutter is no longer at night.
+AJAR = 5
 
 
 class Season(StrEnum):
@@ -62,6 +68,8 @@ class Settings:
     hot_day: float = 27.0
     summer_from: float = 24.0
     winter_below: float = 16.0
+    # A shutter moved by hand in the day is left alone this long.
+    manual_pause: timedelta = timedelta(hours=2)
 
 
 @dataclass(frozen=True)
@@ -190,3 +198,35 @@ def decide(shutter: Shutter, cond: Conditions, settings: Settings) -> Decision:
     if facing and (cond.bright or cond.shading) and is_too_hot(shutter, cond, settings):
         return Decision(heat, Reason.HEAT)
     return Decision(OPEN, Reason.DAY)
+
+
+def starts_day(before: Decision | None, position: int, now: datetime) -> bool:
+    """Opened by hand in the morning while still at night: its day begins, rather than a pause."""
+    return (
+        now.time() < NOON
+        and before is not None
+        and before.reason is Reason.NIGHT
+        and position > AJAR
+    )
+
+
+def day_started_until(now: datetime) -> datetime:
+    """A day begun by hand holds until noon."""
+    return datetime.combine(now.date(), NOON, now.tzinfo)
+
+
+def left_alone_until(
+    shutter: Shutter, position: int, now: datetime, settings: Settings
+) -> datetime:
+    """How long a shutter moved by hand is left as it is."""
+    opening = settings.bedroom_morning if shutter.room is Room.BEDROOM else settings.morning
+    night = datetime.combine(now.date(), settings.night, now.tzinfo)
+    opens = datetime.combine(now.date(), opening, now.tzinfo)
+    if now >= night:
+        # Until the next opening.
+        return opens + timedelta(days=1)
+    if now < opens:
+        return opens
+    if shutter.room is Room.BEDROOM and position <= RESTING:
+        return night
+    return now + settings.manual_pause
