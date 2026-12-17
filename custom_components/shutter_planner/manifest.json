@@ -1,0 +1,18 @@
+{
+  "domain": "shutter_planner",
+  "name": "Shutter Planner",
+  "codeowners": [
+    "@Aarklendoia"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "sun"
+  ],
+  "documentation": "https://github.com/Aarklendoia/ha-shutter-planner",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Aarklendoia/ha-shutter-planner/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

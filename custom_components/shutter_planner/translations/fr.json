@@ -1,0 +1,234 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "La maison",
+        "data": {
+          "weather": "Météo",
+          "away": "Absence",
+          "morning": "Pièces de vie : pas avant",
+          "bedroom_morning": "Chambres : ouverture à",
+          "night": "Fermeture générale à",
+          "dawn_elevation": "Hauteur du soleil pour ouvrir le matin",
+          "dusk_elevation": "Hauteur du soleil pour fermer le soir",
+          "late_dusk_elevation": "Idem, pour les volets gardés ouverts plus tard",
+          "cooling_setpoint": "Consigne de climatisation",
+          "hot_day": "Journée chaude : prévision à partir de",
+          "summer_from": "Été : prévision à partir de",
+          "winter_below": "Hiver : prévision en dessous de",
+          "max_clouds": "Plein soleil : nuages en dessous de"
+        },
+        "data_description": {
+          "weather": "Donne la température maximale du jour (saison, journées chaudes) et la couverture nuageuse.",
+          "away": "Une alarme armée en mode total, une personne sortie ou un interrupteur allumé.",
+          "cooling_setpoint": "Les fenêtres au soleil sont protégées juste avant que la pièce n'y arrive.",
+          "hot_day": "En été, les fenêtres au soleil sont protégées dès ce maximum prévu, quelle que soit la température de la pièce.",
+          "max_clouds": "Pour les façades sans capteur dédié."
+        },
+        "description": "Ajoutez ensuite les façades, puis les volets de chacune. Rien n'est piloté : cette version dit seulement ce qu'elle ferait."
+      }
+    },
+    "error": {
+      "night_after_midnight": "Choisissez une heure entre midi et minuit.",
+      "morning_after_noon": "Choisissez une heure avant midi.",
+      "seasons_overlap": "Le seuil d'hiver doit rester sous celui de l'été."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "La maison",
+        "data": {
+          "weather": "Météo",
+          "away": "Absence",
+          "morning": "Pièces de vie : pas avant",
+          "bedroom_morning": "Chambres : ouverture à",
+          "night": "Fermeture générale à",
+          "dawn_elevation": "Hauteur du soleil pour ouvrir le matin",
+          "dusk_elevation": "Hauteur du soleil pour fermer le soir",
+          "late_dusk_elevation": "Idem, pour les volets gardés ouverts plus tard",
+          "cooling_setpoint": "Consigne de climatisation",
+          "hot_day": "Journée chaude : prévision à partir de",
+          "summer_from": "Été : prévision à partir de",
+          "winter_below": "Hiver : prévision en dessous de",
+          "max_clouds": "Plein soleil : nuages en dessous de"
+        },
+        "data_description": {
+          "weather": "Donne la température maximale du jour (saison, journées chaudes) et la couverture nuageuse.",
+          "away": "Une alarme armée en mode total, une personne sortie ou un interrupteur allumé.",
+          "cooling_setpoint": "Les fenêtres au soleil sont protégées juste avant que la pièce n'y arrive.",
+          "hot_day": "En été, les fenêtres au soleil sont protégées dès ce maximum prévu, quelle que soit la température de la pièce.",
+          "max_clouds": "Pour les façades sans capteur dédié."
+        }
+      }
+    },
+    "error": {
+      "night_after_midnight": "Choisissez une heure entre midi et minuit.",
+      "morning_after_noon": "Choisissez une heure avant midi.",
+      "seasons_overlap": "Le seuil d'hiver doit rester sous celui de l'été."
+    }
+  },
+  "config_subentries": {
+    "facade": {
+      "entry_type": "Façade",
+      "initiate_flow": {
+        "user": "Ajouter une façade",
+        "reconfigure": "Modifier la façade"
+      },
+      "step": {
+        "user": {
+          "title": "Façade",
+          "data": {
+            "name": "Nom",
+            "azimuth": "Orientation",
+            "light_sensor": "Capteur de luminosité",
+            "light_threshold": "Plein soleil à partir de",
+            "solar_sensor": "Production solaire",
+            "solar_threshold": "Plein soleil à partir de (dans l'unité du capteur)"
+          },
+          "data_description": {
+            "azimuth": "0 nord, 90 est, 180 sud, 270 ouest.",
+            "light_sensor": "Sans aucun capteur, la couverture nuageuse de la météo est utilisée.",
+            "solar_sensor": "Des panneaux orientés du même côté. Avec un capteur de luminosité en plus, l'un des deux suffit."
+          }
+        },
+        "reconfigure": {
+          "title": "Façade",
+          "data": {
+            "name": "Nom",
+            "azimuth": "Orientation",
+            "light_sensor": "Capteur de luminosité",
+            "light_threshold": "Plein soleil à partir de",
+            "solar_sensor": "Production solaire",
+            "solar_threshold": "Plein soleil à partir de (dans l'unité du capteur)"
+          },
+          "data_description": {
+            "azimuth": "0 nord, 90 est, 180 sud, 270 ouest.",
+            "light_sensor": "Sans aucun capteur, la couverture nuageuse de la météo est utilisée.",
+            "solar_sensor": "Des panneaux orientés du même côté. Avec un capteur de luminosité en plus, l'un des deux suffit."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Enregistré."
+      }
+    },
+    "shutter": {
+      "entry_type": "Volet",
+      "initiate_flow": {
+        "user": "Ajouter un volet",
+        "reconfigure": "Modifier le volet"
+      },
+      "step": {
+        "user": {
+          "title": "Volet",
+          "data": {
+            "cover": "Volet",
+            "name": "Nom",
+            "facade": "Façade",
+            "room": "Pièce",
+            "upper_floor": "Chauffe vite (étage)",
+            "temperature": "Température de la pièce",
+            "heat_position": "Position contre la chaleur",
+            "summer_shade": "À cette position toute la journée en été",
+            "keep_open": "Gardé ouvert par",
+            "late_evening": "Ouvert plus tard le soir",
+            "evening_position": "Position en soirée"
+          },
+          "data_description": {
+            "name": "Le nom du volet si laissé vide.",
+            "upper_floor": "Protégé plus tôt : seuils plus bas, et dès que le soleil est levé.",
+            "heat_position": "0 fermé, 100 ouvert. Vide : jamais baissé contre la chaleur, par exemple avec un brise-soleil.",
+            "keep_open": "Un store banne, par exemple : tant qu'il est déployé, la chaleur ne fait pas baisser le volet.",
+            "late_evening": "Pour garder la lumière de fin de journée.",
+            "evening_position": "Du crépuscule à la fermeture générale. 30 laisse passer le chat."
+          }
+        },
+        "reconfigure": {
+          "title": "Volet",
+          "data": {
+            "cover": "Volet",
+            "name": "Nom",
+            "facade": "Façade",
+            "room": "Pièce",
+            "upper_floor": "Chauffe vite (étage)",
+            "temperature": "Température de la pièce",
+            "heat_position": "Position contre la chaleur",
+            "summer_shade": "À cette position toute la journée en été",
+            "keep_open": "Gardé ouvert par",
+            "late_evening": "Ouvert plus tard le soir",
+            "evening_position": "Position en soirée"
+          },
+          "data_description": {
+            "name": "Le nom du volet si laissé vide.",
+            "upper_floor": "Protégé plus tôt : seuils plus bas, et dès que le soleil est levé.",
+            "heat_position": "0 fermé, 100 ouvert. Vide : jamais baissé contre la chaleur, par exemple avec un brise-soleil.",
+            "keep_open": "Un store banne, par exemple : tant qu'il est déployé, la chaleur ne fait pas baisser le volet.",
+            "late_evening": "Pour garder la lumière de fin de journée.",
+            "evening_position": "Du crépuscule à la fermeture générale. 30 laisse passer le chat."
+          }
+        }
+      },
+      "error": {
+        "already_planned": "Ce volet est déjà planifié.",
+        "shade_needs_position": "Indiquez la position à tenir en été."
+      },
+      "abort": {
+        "no_facade": "Ajoutez d'abord une façade.",
+        "reconfigure_successful": "Enregistré."
+      }
+    }
+  },
+  "selector": {
+    "room": {
+      "options": {
+        "living": "Pièce de vie",
+        "bedroom": "Chambre"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "season_choice": {
+        "name": "Choix de la saison",
+        "state": {
+          "auto": "Automatique",
+          "winter": "Hiver",
+          "mid_season": "Entre-deux",
+          "summer": "Été"
+        }
+      }
+    },
+    "sensor": {
+      "season": {
+        "name": "Saison",
+        "state": {
+          "winter": "Hiver",
+          "mid_season": "Entre-deux",
+          "summer": "Été"
+        }
+      },
+      "forecast_max": {
+        "name": "Maximum prévu"
+      },
+      "target": {
+        "name": "Position voulue"
+      },
+      "reason": {
+        "name": "Raison",
+        "state": {
+          "locked": "Manœuvré à la main",
+          "night": "Nuit",
+          "evening": "Soirée",
+          "away_sun": "Absence : soleil sur la fenêtre",
+          "away_insulation": "Absence : isolation",
+          "away_solar_gain": "Absence : apport solaire",
+          "kept_open": "Gardé ouvert",
+          "summer_shade": "Ombrage d'été",
+          "heat": "Protection contre la chaleur",
+          "day": "Jour"
+        }
+      }
+    }
+  }
+}

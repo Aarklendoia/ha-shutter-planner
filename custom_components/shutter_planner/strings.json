@@ -1,0 +1,234 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "The house",
+        "data": {
+          "weather": "Weather",
+          "away": "Nobody home",
+          "morning": "Living rooms: not before",
+          "bedroom_morning": "Bedrooms: open at",
+          "night": "Everything closed at",
+          "dawn_elevation": "Sun elevation to open in the morning",
+          "dusk_elevation": "Sun elevation to close in the evening",
+          "late_dusk_elevation": "Same, for the shutters kept open later",
+          "cooling_setpoint": "Cooling setpoint",
+          "hot_day": "Hot day: forecast from",
+          "summer_from": "Summer: forecast from",
+          "winter_below": "Winter: forecast below",
+          "max_clouds": "Full sun: clouds below"
+        },
+        "data_description": {
+          "weather": "Gives the day's maximum temperature (season, hot days) and the cloud cover.",
+          "away": "An alarm fully armed, a person out, or a switch turned on.",
+          "cooling_setpoint": "Windows in the sun are shaded just before the room gets there.",
+          "hot_day": "In summer, windows in the sun are shaded from this forecast maximum, whatever the room's temperature.",
+          "max_clouds": "For the facades without a sensor of their own."
+        },
+        "description": "Then add the facades, and the shutters of each. Nothing is driven: this version only says what it would do."
+      }
+    },
+    "error": {
+      "night_after_midnight": "Choose a time between noon and midnight.",
+      "morning_after_noon": "Choose a time before noon.",
+      "seasons_overlap": "Winter must end below the summer threshold."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "The house",
+        "data": {
+          "weather": "Weather",
+          "away": "Nobody home",
+          "morning": "Living rooms: not before",
+          "bedroom_morning": "Bedrooms: open at",
+          "night": "Everything closed at",
+          "dawn_elevation": "Sun elevation to open in the morning",
+          "dusk_elevation": "Sun elevation to close in the evening",
+          "late_dusk_elevation": "Same, for the shutters kept open later",
+          "cooling_setpoint": "Cooling setpoint",
+          "hot_day": "Hot day: forecast from",
+          "summer_from": "Summer: forecast from",
+          "winter_below": "Winter: forecast below",
+          "max_clouds": "Full sun: clouds below"
+        },
+        "data_description": {
+          "weather": "Gives the day's maximum temperature (season, hot days) and the cloud cover.",
+          "away": "An alarm fully armed, a person out, or a switch turned on.",
+          "cooling_setpoint": "Windows in the sun are shaded just before the room gets there.",
+          "hot_day": "In summer, windows in the sun are shaded from this forecast maximum, whatever the room's temperature.",
+          "max_clouds": "For the facades without a sensor of their own."
+        }
+      }
+    },
+    "error": {
+      "night_after_midnight": "Choose a time between noon and midnight.",
+      "morning_after_noon": "Choose a time before noon.",
+      "seasons_overlap": "Winter must end below the summer threshold."
+    }
+  },
+  "config_subentries": {
+    "facade": {
+      "entry_type": "Facade",
+      "initiate_flow": {
+        "user": "Add a facade",
+        "reconfigure": "Change the facade"
+      },
+      "step": {
+        "user": {
+          "title": "Facade",
+          "data": {
+            "name": "Name",
+            "azimuth": "Orientation",
+            "light_sensor": "Light sensor",
+            "light_threshold": "Full sun from",
+            "solar_sensor": "Solar production",
+            "solar_threshold": "Full sun from (in the sensor's unit)"
+          },
+          "data_description": {
+            "azimuth": "0 north, 90 east, 180 south, 270 west.",
+            "light_sensor": "Without any sensor, the weather's cloud cover is used.",
+            "solar_sensor": "Panels that look the same way. With a light sensor too, either is enough."
+          }
+        },
+        "reconfigure": {
+          "title": "Facade",
+          "data": {
+            "name": "Name",
+            "azimuth": "Orientation",
+            "light_sensor": "Light sensor",
+            "light_threshold": "Full sun from",
+            "solar_sensor": "Solar production",
+            "solar_threshold": "Full sun from (in the sensor's unit)"
+          },
+          "data_description": {
+            "azimuth": "0 north, 90 east, 180 south, 270 west.",
+            "light_sensor": "Without any sensor, the weather's cloud cover is used.",
+            "solar_sensor": "Panels that look the same way. With a light sensor too, either is enough."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "shutter": {
+      "entry_type": "Shutter",
+      "initiate_flow": {
+        "user": "Add a shutter",
+        "reconfigure": "Change the shutter"
+      },
+      "step": {
+        "user": {
+          "title": "Shutter",
+          "data": {
+            "cover": "Shutter",
+            "name": "Name",
+            "facade": "Facade",
+            "room": "Room",
+            "upper_floor": "Warms up quickly (upper floor)",
+            "temperature": "Room temperature",
+            "heat_position": "Position against the heat",
+            "summer_shade": "At this position all day in summer",
+            "keep_open": "Kept open by",
+            "late_evening": "Open later in the evening",
+            "evening_position": "Position in the evening"
+          },
+          "data_description": {
+            "name": "The shutter's own name if left empty.",
+            "upper_floor": "Shaded sooner: lower thresholds, and as soon as the sun is up.",
+            "heat_position": "0 closed, 100 open. Empty: never lowered against the heat, as with a sunshade.",
+            "keep_open": "An awning, for instance: while it is out, the heat does not lower the shutter.",
+            "late_evening": "Keeps the last light of the day.",
+            "evening_position": "From dusk until everything closes. 30 leaves a way for the cat."
+          }
+        },
+        "reconfigure": {
+          "title": "Shutter",
+          "data": {
+            "cover": "Shutter",
+            "name": "Name",
+            "facade": "Facade",
+            "room": "Room",
+            "upper_floor": "Warms up quickly (upper floor)",
+            "temperature": "Room temperature",
+            "heat_position": "Position against the heat",
+            "summer_shade": "At this position all day in summer",
+            "keep_open": "Kept open by",
+            "late_evening": "Open later in the evening",
+            "evening_position": "Position in the evening"
+          },
+          "data_description": {
+            "name": "The shutter's own name if left empty.",
+            "upper_floor": "Shaded sooner: lower thresholds, and as soon as the sun is up.",
+            "heat_position": "0 closed, 100 open. Empty: never lowered against the heat, as with a sunshade.",
+            "keep_open": "An awning, for instance: while it is out, the heat does not lower the shutter.",
+            "late_evening": "Keeps the last light of the day.",
+            "evening_position": "From dusk until everything closes. 30 leaves a way for the cat."
+          }
+        }
+      },
+      "error": {
+        "already_planned": "This shutter is already planned.",
+        "shade_needs_position": "Give the position to hold in summer."
+      },
+      "abort": {
+        "no_facade": "Add a facade first.",
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "selector": {
+    "room": {
+      "options": {
+        "living": "Living room, kitchen…",
+        "bedroom": "Bedroom"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "season_choice": {
+        "name": "Season choice",
+        "state": {
+          "auto": "Automatic",
+          "winter": "Winter",
+          "mid_season": "Mid-season",
+          "summer": "Summer"
+        }
+      }
+    },
+    "sensor": {
+      "season": {
+        "name": "Season",
+        "state": {
+          "winter": "Winter",
+          "mid_season": "Mid-season",
+          "summer": "Summer"
+        }
+      },
+      "forecast_max": {
+        "name": "Forecast maximum"
+      },
+      "target": {
+        "name": "Position wanted"
+      },
+      "reason": {
+        "name": "Reason",
+        "state": {
+          "locked": "Moved by hand",
+          "night": "Night",
+          "evening": "Evening",
+          "away_sun": "Away: sun on the window",
+          "away_insulation": "Away: insulation",
+          "away_solar_gain": "Away: solar gain",
+          "kept_open": "Kept open",
+          "summer_shade": "Shaded for the summer",
+          "heat": "Against the heat",
+          "day": "Day"
+        }
+      }
+    }
+  }
+}

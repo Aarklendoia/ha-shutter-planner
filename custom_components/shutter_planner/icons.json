@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "select": {
+      "season_choice": { "default": "mdi:sun-snowflake-variant" }
+    },
+    "sensor": {
+      "season": { "default": "mdi:sun-snowflake-variant" },
+      "forecast_max": { "default": "mdi:thermometer-chevron-up" },
+      "target": { "default": "mdi:window-shutter-settings" },
+      "reason": { "default": "mdi:window-shutter-cog" }
+    }
+  }
+}
