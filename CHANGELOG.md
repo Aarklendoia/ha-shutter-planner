@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.1.1...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* drive the shutters, and leave alone those moved by hand ([#8](https://github.com/Aarklendoia/ha-shutter-planner/issues/8)) ([edcada1](https://github.com/Aarklendoia/ha-shutter-planner/commit/edcada18369068abb7f882df78bba9ef6bb7f182)), closes [#7](https://github.com/Aarklendoia/ha-shutter-planner/issues/7)
+
 ## [0.1.1](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.1.0...v0.1.1) (2026-12-17)
 
 
