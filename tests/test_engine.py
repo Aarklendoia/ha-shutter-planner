@@ -8,13 +8,17 @@ import pytest
 
 from custom_components.shutter_planner.engine import (
     Conditions,
+    Decision,
     Reason,
     Room,
     Season,
     Settings,
     Shutter,
+    day_started_until,
     decide,
+    left_alone_until,
     season_of,
+    starts_day,
 )
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -144,3 +148,44 @@ def test_settings_are_followed() -> None:
     assert result(EAST, at(6), house) == (100, Reason.DAY)
     assert result(EAST, at(22), house) == (0, Reason.NIGHT)
     assert result(EAST, at(10, bright=True, indoor=19.5), house) == (30, Reason.HEAT)
+
+
+def july(hour: int, minute: int = 0, day: int = 15) -> datetime:
+    return datetime(2026, 7, day, hour, minute, tzinfo=PARIS)
+
+
+@pytest.mark.parametrize(
+    ("shutter", "position", "now", "until"),
+    [
+        # In the day: the pause.
+        (EAST, 50, july(10), july(12)),
+        # A bedroom closed in the day: someone rests, until the night.
+        (BEDROOM, 0, july(15), july(23)),
+        (BEDROOM, 2, july(15), july(23)),
+        (BEDROOM, 30, july(15), july(17)),
+        # Before its opening: until it.
+        (EAST, 100, july(6), july(7, 30)),
+        (BEDROOM, 100, july(8), july(9)),
+        # After everything closes: until the next opening.
+        (EAST, 100, july(23, 30), july(7, 30, day=16)),
+        (BEDROOM, 100, july(23, 30), july(9, day=16)),
+    ],
+)
+def test_left_alone(shutter: Shutter, position: int, now: datetime, until: datetime) -> None:
+    assert left_alone_until(shutter, position, now, HOUSE) == until
+
+
+def test_left_alone_for_the_pause_chosen() -> None:
+    house = replace(HOUSE, manual_pause=timedelta(minutes=30))
+    assert left_alone_until(EAST, 50, july(10), house) == july(10, 30)
+
+
+def test_opened_in_the_morning_its_day_begins() -> None:
+    night, day = Decision(0, Reason.NIGHT), Decision(100, Reason.DAY)
+    assert starts_day(night, 100, july(8))
+    assert day_started_until(july(8)) == july(12)
+    # Only from the night, only opened, only in the morning.
+    assert not starts_day(day, 100, july(8))
+    assert not starts_day(night, 5, july(8))
+    assert not starts_day(night, 100, july(12))
+    assert not starts_day(None, 100, july(8))

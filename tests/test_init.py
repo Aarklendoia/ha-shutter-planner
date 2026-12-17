@@ -4,96 +4,20 @@ from datetime import datetime
 import json
 from pathlib import Path
 from types import MappingProxyType
-from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 import pytest
 from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
     async_fire_time_changed,
     async_mock_service,
 )
 
 from custom_components.shutter_planner.const import DOMAIN
-
-PARIS = ZoneInfo("Europe/Paris")
-HOUSE = {"weather": "weather.home", "away": "alarm_control_panel.home"}
-EAST = "east_id"
-KITCHEN = {
-    "cover": "cover.kitchen",
-    "facade": EAST,
-    "room": "living",
-    "upper_floor": False,
-    "temperature": "sensor.kitchen",
-    "heat_position": 30,
-    "summer_shade": False,
-    "keep_open": "cover.awning",
-    "late_evening": True,
-    "evening_position": 30,
-}
-TARGET, REASON = "sensor.kitchen_position_wanted", "sensor.kitchen_reason"
-
-
-def sun(hass: HomeAssistant, elevation: float, azimuth: float) -> None:
-    hass.states.async_set("sun.sun", "x", {"elevation": elevation, "azimuth": azimuth})
-
-
-@pytest.fixture
-async def house(hass: HomeAssistant, freezer: FrozenDateTimeFactory):
-    """A summer morning, the sun on the kitchen."""
-    await hass.config.async_set_time_zone("Europe/Paris")
-    freezer.move_to(datetime(2026, 7, 15, 10, 0, 30, tzinfo=PARIS))
-    hass.config.components.add("sun")
-    sun(hass, 40, 100)
-    hass.states.async_set("weather.home", "sunny", {"cloud_coverage": 0})
-    hass.states.async_set("alarm_control_panel.home", "disarmed")
-    hass.states.async_set("sensor.kitchen", "22")
-    hass.states.async_set("sensor.lux", "40000")
-    hass.states.async_set("cover.awning", "closed", {"current_position": 0})
-    hass.states.async_set("cover.kitchen", "open", {"current_position": 100})
-
-    async def forecast(call: ServiceCall) -> dict:
-        return {"weather.home": {"forecast": [{"temperature": 25}, {"temperature": 35}]}}
-
-    hass.services.async_register(
-        "weather", "get_forecasts", forecast, supports_response=SupportsResponse.ONLY
-    )
-
-
-def entry_with(*shutters: dict, facade: dict | None = None, facade_id: str = EAST):
-    return MockConfigEntry(
-        domain=DOMAIN,
-        options=HOUSE,
-        subentries_data=[
-            ConfigSubentryData(
-                subentry_id=facade_id,
-                subentry_type="facade",
-                title="East",
-                unique_id=None,
-                data=facade or {"azimuth": 90, "light_sensor": "sensor.lux"},
-            ),
-            *(
-                ConfigSubentryData(
-                    subentry_type="shutter", title="Kitchen", unique_id=s["cover"], data=s
-                )
-                for s in shutters
-            ),
-        ],
-    )
-
-
-async def start(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-
-
-def told(hass: HomeAssistant) -> tuple[str, str]:
-    return hass.states.get(TARGET).state, hass.states.get(REASON).state
+from tests.common import HOUSE, KITCHEN, PARIS, entry_with, start, sun, told
 
 
 async def test_follows_its_inputs_and_drives_nothing(

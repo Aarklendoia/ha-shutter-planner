@@ -1,11 +1,12 @@
 # Shutter Planner
 
 A Home Assistant integration that decides, **shutter by shutter**, where your
-roller shutters should be, and says why: night, evening light, heat, solar gain,
-absence.
+roller shutters should be, says why (night, evening light, heat, solar gain,
+absence), and moves them.
 
-> **This version only observes.** It exposes its decisions as sensors and drives
-> nothing: compare them first with what you would have done.
+> **Nothing moves until you turn on *Drive the shutters*.** Until then the
+> decisions are only shown as sensors: compare them first with what you would
+> have done.
 
 ## The rules
 
@@ -31,6 +32,26 @@ For each shutter, the first rule that applies wins:
 - The **season** comes from the day's forecast maximum; it can be forced with the
   *Season choice* selector.
 
+## Driving
+
+Once *Drive the shutters* is on, each shutter is sent its position when it is
+more than 3 % away from it, never while it moves, one shutter every 2 seconds.
+Every move is noted in the logbook with its reason. The decisions are applied
+again every 10 minutes, in case a command was lost.
+
+**A shutter moved by hand is left as it is.** A position held for 45 seconds,
+more than 5 % away from the last one sent, counts as a move by hand:
+
+- in the day, the shutter is left alone for a while (2 hours by default);
+- a bedroom closed in the day is left closed until the night;
+- before its opening, or after everything closes, it waits for the next opening;
+- opened in the morning while still closed for the night, the shutter starts its
+  day instead: the day's rules apply to it at once.
+
+Everything is released when everything closes. Each shutter also has a
+*Keep as is* switch (until everything closes), and *Release all shutters* gives
+every shutter back to the plan.
+
 ## Installation
 
 Add `https://github.com/Aarklendoia/ha-shutter-planner` to the Home Assistant
@@ -46,14 +67,15 @@ a custom repository (category *Integration*). Restart, then add the
 
 ## Entities
 
-- Per shutter: the **position wanted** (in %) and the **reason**.
-- For the house: the **season**, the **forecast maximum** and the **season choice**.
+- Per shutter: the **position wanted** (in %), the **reason** and **keep as is**.
+- For the house: **drive the shutters**, **release all shutters**, the **season**,
+  the **forecast maximum** and the **season choice**.
 
 ## Limitations
 
-- Nothing is driven, and shutters moved by hand are not seen: that is for the
-  next version.
 - The general closing must happen before midnight.
+- A move by hand is told from a command by the position alone: a shutter moved
+  by hand to where it was sent last is not seen.
 
 ## Development
 

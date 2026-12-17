@@ -64,6 +64,9 @@ def house_schema() -> vol.Schema:
             vol.Required(const.CONF_SUMMER_FROM, default=d.summer_from): celsius,
             vol.Required(const.CONF_WINTER_BELOW, default=d.winter_below): celsius,
             vol.Required(const.CONF_MAX_CLOUDS, default=const.DEFAULT_MAX_CLOUDS): _PERCENT,
+            vol.Required(const.CONF_MANUAL_PAUSE, default=const.DEFAULT_MANUAL_PAUSE): _num(
+                15, 480, 15, "min"
+            ),
         }
     )
 
