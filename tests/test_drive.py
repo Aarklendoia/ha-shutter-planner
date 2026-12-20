@@ -203,3 +203,40 @@ async def test_driving_outlives_a_restart(
     assert hass.states.get(DRIVE).state == "on"
     assert hass.states.get(HOLD).state == "on"
     assert told(hass)[1] == "locked"
+
+
+async def test_a_move_by_hand_outlives_a_restart(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    entry = entry_with({**KITCHEN, "room": "bedroom"})
+    await start(hass, entry)
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    # Closed for a nap, and a restart before the move is recognised.
+    hass.states.async_set(COVER, "closed", {"current_position": 0})
+    await later(hass, freezer, 15)
+    assert hass.states.get(HOLD).state == "off"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await later(hass, freezer, coordinator.SETTLE + 1)
+    assert hass.states.get(HOLD).attributes["until"] == datetime(2026, 7, 15, 23, 0, tzinfo=PARIS)
+    await later(hass, freezer, 600)
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert not commands
+
+
+async def test_nothing_is_sent_while_a_move_is_being_recognised(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    entry = entry_with(KITCHEN)
+    await start(hass, entry)
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    # Lowered in part: still "open", so the state's last change is an old one.
+    hass.states.async_set(COVER, "open", {"current_position": 50})
+    await later(hass, freezer, 5)
+    await entry.runtime_data.async_apply()
+    assert not commands
+    await later(hass, freezer, coordinator.SETTLE + 1)
+    assert told(hass)[1] == "locked"

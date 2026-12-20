@@ -272,6 +272,7 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
             )
         )
         unload(self.async_add_listener(self._schedule_apply))
+        self._watch_moved()
         self._schedule_apply()
 
     def _inputs(self) -> list[str]:
@@ -455,7 +456,9 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                         changed = True
                     continue
                 moved_by_hand = target is None or abs(current - target) > HAND_GAP
-                if moved_by_hand and dt_util.utcnow() - state.last_changed < RECENT_MOVE:
+                if moved_by_hand and (
+                    id_ in self._settling or dt_util.utcnow() - state.last_changed < RECENT_MOVE
+                ):
                     # Maybe in someone's hands: the move is seen first.
                     continue
                 self._target(id_, wanted)
@@ -508,6 +511,22 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         before = old.attributes.get("current_position") if old else None
         if new.attributes.get("current_position") == before:
             return
+        self._watch(id_)
+
+    @callback
+    def _watch_moved(self) -> None:
+        """A restart forgets the moves being watched: watch again those away from their target."""
+        if not self.driving:
+            return
+        for cover, id_ in self._covers.items():
+            state, target = self.hass.states.get(cover), self.targets.get(id_)
+            position = _number(state.attributes.get("current_position")) if state else None
+            if position is not None and target is not None and abs(position - target) > HAND_GAP:
+                self._watch(id_)
+
+    @callback
+    def _watch(self, id_: str) -> None:
+        """See whose move it was, once the shutter has held still."""
         if cancel := self._settling.pop(id_, None):
             cancel()
         self._settling[id_] = async_call_later(self.hass, SETTLE, partial(self._settled, id_))
