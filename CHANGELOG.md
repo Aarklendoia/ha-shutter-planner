@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.2.0...v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* remember a shutter moved by hand just before a restart ([#10](https://github.com/Aarklendoia/ha-shutter-planner/issues/10)) ([8fc3230](https://github.com/Aarklendoia/ha-shutter-planner/commit/8fc3230b96aadc5ea656bdd943ce0540b33ab2c2))
+
 ## [0.2.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.1.1...v0.2.0) (2026-12-17)
 
 
