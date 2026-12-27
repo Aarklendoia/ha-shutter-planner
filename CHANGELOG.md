@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* keep the controls of the house for administrators on the card ([#15](https://github.com/Aarklendoia/ha-shutter-planner/issues/15)) ([d4df4c7](https://github.com/Aarklendoia/ha-shutter-planner/commit/d4df4c733de8d99fb923587dc31954c53327e7d9))
+* refuse the controls of the house to users who are not administrators ([#17](https://github.com/Aarklendoia/ha-shutter-planner/issues/17)) ([5205326](https://github.com/Aarklendoia/ha-shutter-planner/commit/5205326a40fb72d30b43b02eac73303b9a63d822))
+
 ## [0.3.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.2.1...v0.3.0) (2026-12-27)
 
 
