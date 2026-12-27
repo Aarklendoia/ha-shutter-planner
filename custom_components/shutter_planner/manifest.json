@@ -1,6 +1,10 @@
 {
   "domain": "shutter_planner",
   "name": "Shutter Planner",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "codeowners": [
     "@Aarklendoia"
   ],

@@ -9,7 +9,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import SUBENTRY_SHUTTER
+from .const import CONF_COVER, SUBENTRY_SHUTTER
 from .coordinator import ShutterPlannerConfigEntry, ShutterPlannerCoordinator
 from .entity import HouseEntity, ShutterEntity
 
@@ -55,8 +55,8 @@ class HoldSwitch(ShutterEntity, SwitchEntity):
         return self.coordinator.held_until(self._id) is not None
 
     @property
-    def extra_state_attributes(self) -> dict[str, datetime | None]:
-        return {"until": self.coordinator.held_until(self._id)}
+    def extra_state_attributes(self) -> dict[str, datetime | str | None]:
+        return {CONF_COVER: self._cover, "until": self.coordinator.held_until(self._id)}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         self.coordinator.async_hold(self._id)
