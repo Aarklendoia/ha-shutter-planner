@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# The version Home Assistant pins: the test plugin breaks with later ones.
+habluetooth==7.1.2
