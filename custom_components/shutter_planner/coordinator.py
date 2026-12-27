@@ -82,7 +82,10 @@ SETTLE = 45
 OWN_MOVE = timedelta(seconds=30)
 # A shutter that moved this recently, away from its last position, may be in someone's hands.
 RECENT_MOVE = timedelta(seconds=90)
-NOT_READY = (STATE_OPENING, STATE_CLOSING, STATE_UNAVAILABLE, STATE_UNKNOWN)
+# Said to be moving for longer than this, a shutter is not: the end of its move was lost.
+STUCK = timedelta(minutes=3)
+MOVING = (STATE_OPENING, STATE_CLOSING)
+NOT_READY = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 type ShutterPlannerConfigEntry = ConfigEntry[ShutterPlannerCoordinator]
 
@@ -444,7 +447,7 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                 state = self.hass.states.get(cover)
                 if not self.driving or decision is None or decision.position is None:
                     continue
-                if state is None or state.state in NOT_READY:
+                if state is None or state.state in NOT_READY or self._is_moving(id_, state):
                     continue
                 current = _number(state.attributes.get("current_position"))
                 if current is None:
@@ -471,6 +474,14 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
             if changed:
                 self._save()
                 self.async_decide()
+
+    def _is_moving(self, id_: str, state: State) -> bool:
+        """Moving, and not merely stuck saying so."""
+        if state.state not in MOVING:
+            return False
+        # A command sent to a stuck shutter may move it without changing its state.
+        since = max(state.last_changed, self._targeted_at.get(id_, state.last_changed))
+        return dt_util.utcnow() - since < STUCK
 
     @callback
     def _target(self, id_: str, position: int) -> None:
@@ -539,11 +550,20 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         state = self.hass.states.get(cover)
         if not self.driving or state is None or state.state in NOT_READY:
             return
+        if self._is_moving(id_, state):
+            self._watch(id_)
+            return
         position = _number(state.attributes.get("current_position"))
         if position is None:
             return
         position = round(position)
         target = self.targets.get(id_)
+        if target is not None and (
+            (state.state == STATE_CLOSING and position > target)
+            or (state.state == STATE_OPENING and position < target)
+        ):
+            # Stuck on its way to its target: no hand, the position is to be sent again.
+            return
         since = dt_util.utcnow() - self._targeted_at.get(id_, datetime.min.replace(tzinfo=UTC))
         if (target is not None and abs(position - target) <= HAND_GAP) or since <= OWN_MOVE:
             return

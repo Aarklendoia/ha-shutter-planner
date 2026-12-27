@@ -37,7 +37,8 @@ For each shutter, the first rule that applies wins:
 Once *Drive the shutters* is on, each shutter is sent its position when it is
 more than 3 % away from it, never while it moves, one shutter every 2 seconds.
 Every move is noted in the logbook with its reason. The decisions are applied
-again every 10 minutes, in case a command was lost.
+again every 10 minutes, in case a command was lost. A shutter said to be moving
+for more than 3 minutes is taken as stopped, and driven again.
 
 **A shutter moved by hand is left as it is.** A position held for 45 seconds,
 more than 5 % away from the last one sent, counts as a move by hand:

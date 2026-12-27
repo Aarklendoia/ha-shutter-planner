@@ -240,3 +240,59 @@ async def test_nothing_is_sent_while_a_move_is_being_recognised(
     assert not commands
     await later(hass, freezer, coordinator.SETTLE + 1)
     assert told(hass)[1] == "locked"
+
+
+async def test_a_shutter_stuck_moving_still_closes_for_the_night(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    await start(hass, entry_with(KITCHEN))
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    # Open, but the end of its move was never told.
+    hass.states.async_set(COVER, "opening", {"current_position": 100})
+    await at(hass, freezer, datetime(2026, 7, 15, 23, 0, 0, tzinfo=PARIS))
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert sent(commands) == [0]
+
+
+async def test_a_shutter_stuck_on_its_way_is_sent_again(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    entry = entry_with(KITCHEN)
+    await start(hass, entry)
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    await at(hass, freezer, datetime(2026, 7, 15, 23, 0, 0, tzinfo=PARIS))
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert sent(commands) == [0]
+
+    hass.states.async_set(COVER, "closing", {"current_position": 50})
+    # Moving, as far as anyone knows: nothing is sent.
+    await later(hass, freezer, 60)
+    await entry.runtime_data.async_apply()
+    assert sent(commands) == [0]
+    # Too long: it is stuck, and not in someone's hands.
+    for _ in range(4):
+        await later(hass, freezer, coordinator.SETTLE + 1)
+    assert hass.states.get(HOLD).state == "off"
+    await entry.runtime_data.async_apply()
+    assert sent(commands) == [0, 0]
+    # That command has its time too, though the state never changed.
+    await later(hass, freezer, 60)
+    await entry.runtime_data.async_apply()
+    assert sent(commands) == [0, 0]
+
+
+async def test_a_move_by_hand_stuck_moving_is_left_alone(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    await start(hass, entry_with(KITCHEN))
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    hass.states.async_set(COVER, "closing", {"current_position": 50})
+    for _ in range(5):
+        await later(hass, freezer, coordinator.SETTLE + 1)
+    assert told(hass)[1] == "locked"
+    await later(hass, freezer, 600)
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert not commands
