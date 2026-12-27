@@ -23,4 +23,5 @@ class ReleaseButton(HouseEntity, ButtonEntity):
         super().__init__(coordinator, "release_all")
 
     async def async_press(self) -> None:
+        await self._async_admin_only()
         self.coordinator.async_release()

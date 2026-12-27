@@ -39,9 +39,11 @@ class DriveSwitch(HouseEntity, SwitchEntity):
         return self.coordinator.driving
 
     async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_admin_only()
         self.coordinator.async_drive(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_admin_only()
         self.coordinator.async_drive(False)
 
 

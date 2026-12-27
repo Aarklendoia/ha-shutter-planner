@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigSubentry
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -26,6 +27,14 @@ class HouseEntity(CoordinatorEntity[ShutterPlannerCoordinator]):
             name="Shutter Planner",
             entry_type=DeviceEntryType.SERVICE,
         )
+
+    async def _async_admin_only(self) -> None:
+        """Refuse a user who is not an administrator; an automation acts for no user."""
+        if (context := self._context) is None or context.user_id is None:
+            return
+        user = await self.hass.auth.async_get_user(context.user_id)
+        if user is None or not user.is_admin:
+            raise Unauthorized(context=context, entity_id=self.entity_id)
 
 
 class ShutterEntity(CoordinatorEntity[ShutterPlannerCoordinator]):

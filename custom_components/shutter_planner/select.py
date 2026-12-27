@@ -31,5 +31,6 @@ class SeasonSelect(HouseEntity, SelectEntity):
         return self.coordinator.forced_season or SEASON_AUTO
 
     async def async_select_option(self, option: str) -> None:
+        await self._async_admin_only()
         self.coordinator.async_force_season(None if option == SEASON_AUTO else Season(option))
         self.async_write_ha_state()
