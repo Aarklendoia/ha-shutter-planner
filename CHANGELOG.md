@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.2.1...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* a dashboard card, brought by the integration ([#14](https://github.com/Aarklendoia/ha-shutter-planner/issues/14)) ([29fd6df](https://github.com/Aarklendoia/ha-shutter-planner/commit/29fd6df9842b94d401d0fc205bb8b6a8ddf022f5))
+
+
+### Bug Fixes
+
+* drive again a shutter stuck saying it moves ([#12](https://github.com/Aarklendoia/ha-shutter-planner/issues/12)) ([78bfdb5](https://github.com/Aarklendoia/ha-shutter-planner/commit/78bfdb5070e24e876eb420d781687e964bf47e78))
+
 ## [0.2.1](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.2.0...v0.2.1) (2026-12-20)
 
 
