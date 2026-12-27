@@ -83,8 +83,13 @@ Each line tells where the shutter is, where it should be and why. Touch it to mo
 the shutter, or its padlock to keep it as it is and to give it back to the plan.
 Above are the switch that drives the shutters, the season choice, the forecast
 maximum and the release of all shutters. Only administrators see these: the other
-users have the shutters and their padlocks. This is about what the card shows, not
-a protection: Home Assistant still lets them reach the entities elsewhere.
+users have the shutters and their padlocks.
+
+This is not only the card: whatever a user who is not an administrator goes
+through, the integration refuses them the switch, the season choice and the release
+of all shutters. A script they run acts for them, and is refused too; an automation
+started by the time or a sensor is not. The shutters themselves are not protected:
+they belong to another integration.
 
 Everything is optional, and set in the card's editor:
 
