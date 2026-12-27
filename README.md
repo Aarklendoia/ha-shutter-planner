@@ -82,7 +82,9 @@ add and no entity to list: the card finds the shutters planned.
 Each line tells where the shutter is, where it should be and why. Touch it to move
 the shutter, or its padlock to keep it as it is and to give it back to the plan.
 Above are the switch that drives the shutters, the season choice, the forecast
-maximum and the release of all shutters.
+maximum and the release of all shutters. Only administrators see these: the other
+users have the shutters and their padlocks. This is about what the card shows, not
+a protection: Home Assistant still lets them reach the entities elsewhere.
 
 Everything is optional, and set in the card's editor:
 
