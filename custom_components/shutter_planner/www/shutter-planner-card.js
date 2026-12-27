@@ -19,7 +19,7 @@ const TEXTS = {
     release_all_confirm: "Give every shutter back to the plan?",
     until: "until",
     form_title: "Title",
-    form_show_controls: "Show the controls of the house",
+    form_show_controls: "Show the controls of the house (administrators only)",
     form_covers: "Shutters (all of them if empty)",
   },
   fr: {
@@ -33,7 +33,7 @@ const TEXTS = {
     release_all_confirm: "Rendre tous les volets à l'automatisme ?",
     until: "jusqu'à",
     form_title: "Titre",
-    form_show_controls: "Afficher les commandes de la maison",
+    form_show_controls: "Afficher les commandes de la maison (administrateurs seulement)",
     form_covers: "Volets (tous si vide)",
   },
 };
@@ -183,6 +183,7 @@ const createCard = () => class extends HTMLElement {
     const seen = [
       this._hass.locale,
       this._hass.formatEntityState,
+      this._hass.user?.is_admin,
       found.planned,
       ...Object.values(found.house),
       ...found.list.flatMap((s) => [s.name, s.cover, s.target, s.reason, s.hold]),
@@ -199,7 +200,8 @@ const createCard = () => class extends HTMLElement {
   _draw({ house, list, planned }) {
     const focused = this.shadowRoot.activeElement?.dataset.key;
     const texts = textsFor(this._hass.locale?.language || this._hass.language);
-    const controls = this._config.show_controls !== false;
+    // The controls of the house are for administrators; the others keep the padlocks.
+    const controls = this._config.show_controls !== false && this._hass.user?.is_admin === true;
     const card = el(
       "ha-card",
       {},
