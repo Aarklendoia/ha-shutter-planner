@@ -72,6 +72,29 @@ a custom repository (category *Integration*). Restart, then add the
 - For the house: **drive the shutters**, **release all shutters**, the **season**,
   the **forecast maximum** and the **season choice**.
 
+## Card
+
+The integration brings its own dashboard card, in English and French. After
+installing or updating, restart Home Assistant and reload the page; then edit any
+dashboard, *Add card*, and choose **Shutter Planner**. There is no resource to
+add and no entity to list: the card finds the shutters planned.
+
+Each line tells where the shutter is, where it should be and why. Touch it to move
+the shutter, or its padlock to keep it as it is and to give it back to the plan.
+Above are the switch that drives the shutters, the season choice, the forecast
+maximum and the release of all shutters.
+
+Everything is optional, and set in the card's editor:
+
+```yaml
+type: custom:shutter-planner-card
+title: Bedrooms
+show_controls: false # Only the shutters, without the controls of the house.
+covers: # These shutters only, in this order.
+  - cover.bedroom
+  - cover.guest_room
+```
+
 ## Limitations
 
 - The general closing must happen before midnight.
