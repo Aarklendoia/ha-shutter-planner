@@ -47,8 +47,10 @@ more than 5 % away from the last one sent, counts as a move by hand:
 - a bedroom closed in the day is left closed longer (4 hours by default), until
   everything closes at the latest;
 - before its opening, or after everything closes, it waits for the next opening;
-- opened in the morning while still closed for the night, the shutter starts its
-  day instead: the day's rules apply to it at once.
+- opened fully (95 % or more) in the morning while still closed for the night, the
+  shutter starts its day instead: the day's rules apply to it at once;
+- only set ajar then, to let the cat out for instance, it is left so until its
+  usual opening, dawn included. Closed again, it goes back to its night.
 
 Everything is released when everything closes. Each shutter also has a
 *Keep as is* switch (until everything closes), and *Release all shutters* gives

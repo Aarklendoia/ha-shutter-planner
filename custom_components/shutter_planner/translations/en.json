@@ -231,6 +231,7 @@
         "name": "Reason",
         "state": {
           "locked": "Left as it is",
+          "ajar": "Ajar",
           "night": "Night",
           "evening": "Evening",
           "away_sun": "Away: sun on the window",

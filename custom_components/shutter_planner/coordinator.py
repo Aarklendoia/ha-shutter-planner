@@ -49,9 +49,11 @@ from .engine import (
     Season,
     Settings,
     Shutter,
-    day_started_until,
     decide,
+    ends_ajar,
+    is_set_ajar,
     left_alone_until,
+    morning_until,
     season_of,
     starts_day,
 )
@@ -188,6 +190,8 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         self.locks: dict[str, datetime] = {}
         # Shutters opened by hand in the morning: their day has begun, until then (UTC).
         self.days: dict[str, datetime] = {}
+        # Shutters set ajar by hand before their day: left so until it begins, or then (UTC).
+        self.ajar: dict[str, datetime] = {}
         self._options = entry.options
         self._facades = self._subentries(const.SUBENTRY_FACADE)
         self._shutters = self._subentries(const.SUBENTRY_SHUTTER)
@@ -230,6 +234,7 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         }
         self.locks = _times(stored.get("locks"), known)
         self.days = _times(stored.get("days"), known)
+        self.ajar = _times(stored.get("ajar"), known)
 
     @callback
     def _save(self) -> None:
@@ -240,6 +245,7 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                 "targets": self.targets,
                 "locks": {id_: moment.isoformat() for id_, moment in self.locks.items()},
                 "days": {id_: moment.isoformat() for id_, moment in self.days.items()},
+                "ajar": {id_: moment.isoformat() for id_, moment in self.ajar.items()},
             },
             SAVE_DELAY,
         )
@@ -394,6 +400,7 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
                         and self.targets.get(id_) == shutter.heat_position,
                         locked_until=self.locks.get(id_),
                         day_advanced_until=self.days.get(id_),
+                        ajar_until=self.ajar.get(id_),
                     ),
                     self.settings,
                 )
@@ -572,8 +579,15 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         local = dt_util.now()
         self._target(id_, position)
         if starts_day(before, position, local):
-            self.days[id_] = dt_util.as_utc(day_started_until(local))
+            self.ajar.pop(id_, None)
+            self.days[id_] = dt_util.as_utc(morning_until(local))
             self._log(cover, f"{position} % ({self._name('day')})")
+        elif is_set_ajar(before, position, local):
+            self.ajar[id_] = dt_util.as_utc(morning_until(local))
+            self._log(cover, f"{position} % ({self._name('ajar')})")
+        elif ends_ajar(before, position):
+            self.ajar.pop(id_, None)
+            self._log(cover, f"{position} % ({self._name('night')})")
         else:
             facade = self._facades.get(subentry.data[const.CONF_FACADE])
             azimuth = facade.data[const.CONF_AZIMUTH] if facade else 0
@@ -606,8 +620,10 @@ class ShutterPlannerCoordinator(DataUpdateCoordinator[Plan]):
         """Give one shutter, or all of them, back to the plan."""
         if id_ is None:
             self.locks.clear()
+            self.ajar.clear()
         else:
             self.locks.pop(id_, None)
+            self.ajar.pop(id_, None)
         self._save()
         self.async_decide()
 
