@@ -143,14 +143,37 @@ async def test_opened_in_the_morning_its_day_begins(
     assert not commands
 
 
-async def test_a_bedroom_closed_in_the_day_rests_until_the_night(
+async def test_a_bedroom_closed_in_the_day_rests_longer(
     hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
 ) -> None:
     await start(hass, entry_with({**KITCHEN, "room": "bedroom"}))
     await later(hass, freezer, 120)
     await drive(hass, freezer)
     await move(hass, freezer, 0)
-    assert hass.states.get(HOLD).attributes["until"] == datetime(2026, 7, 15, 23, 0, tzinfo=PARIS)
+    until = hass.states.get(HOLD).attributes["until"]
+    assert until == datetime.now(PARIS) + timedelta(hours=4)
+    await later(hass, freezer, 3 * 3600)
+    assert told(hass)[1] == "locked"
+    assert not commands
+
+    # Its pause over, back to the plan.
+    await later(hass, freezer, 3600)
+    assert told(hass)[1] != "locked"
+
+
+async def test_the_pause_of_a_closed_bedroom_is_a_setting(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    entry = entry_with({**KITCHEN, "room": "bedroom"})
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "bedroom_pause": 90})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    await move(hass, freezer, 0)
+    until = hass.states.get(HOLD).attributes["until"]
+    assert until == datetime.now(PARIS) + timedelta(minutes=90)
 
 
 async def test_everything_closes_and_hands_are_released(
@@ -220,7 +243,8 @@ async def test_a_move_by_hand_outlives_a_restart(
     await hass.async_block_till_done()
 
     await later(hass, freezer, coordinator.SETTLE + 1)
-    assert hass.states.get(HOLD).attributes["until"] == datetime(2026, 7, 15, 23, 0, tzinfo=PARIS)
+    until = hass.states.get(HOLD).attributes["until"]
+    assert until == datetime.now(PARIS) + timedelta(hours=4)
     await later(hass, freezer, 600)
     await later(hass, freezer, coordinator.APPLY_DELAY + 1)
     assert not commands

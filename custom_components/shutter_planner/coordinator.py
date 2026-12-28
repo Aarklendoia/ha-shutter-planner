@@ -116,8 +116,9 @@ def settings_from(options: dict[str, Any]) -> Settings:
     ):
         if options.get(key) is not None:
             values[key] = float(options[key])
-    if options.get(const.CONF_MANUAL_PAUSE) is not None:
-        values[const.CONF_MANUAL_PAUSE] = timedelta(minutes=float(options[const.CONF_MANUAL_PAUSE]))
+    for key in (const.CONF_MANUAL_PAUSE, const.CONF_BEDROOM_PAUSE):
+        if options.get(key) is not None:
+            values[key] = timedelta(minutes=float(options[key]))
     return Settings(**values)
 
 

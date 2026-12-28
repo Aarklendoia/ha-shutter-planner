@@ -67,6 +67,9 @@ def house_schema() -> vol.Schema:
             vol.Required(const.CONF_MANUAL_PAUSE, default=const.DEFAULT_MANUAL_PAUSE): _num(
                 15, 480, 15, "min"
             ),
+            vol.Required(const.CONF_BEDROOM_PAUSE, default=const.DEFAULT_BEDROOM_PAUSE): _num(
+                15, 960, 15, "min"
+            ),
         }
     )
 

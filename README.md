@@ -44,7 +44,8 @@ for more than 3 minutes is taken as stopped, and driven again.
 more than 5 % away from the last one sent, counts as a move by hand:
 
 - in the day, the shutter is left alone for a while (2 hours by default);
-- a bedroom closed in the day is left closed until the night;
+- a bedroom closed in the day is left closed longer (4 hours by default), until
+  everything closes at the latest;
 - before its opening, or after everything closes, it waits for the next opening;
 - opened in the morning while still closed for the night, the shutter starts its
   day instead: the day's rules apply to it at once.
