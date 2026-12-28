@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.4.0...v0.5.0) (2026-12-28)
+
+
+### Features
+
+* a pause of its own for a bedroom closed by hand ([#18](https://github.com/Aarklendoia/ha-shutter-planner/issues/18)) ([b59f991](https://github.com/Aarklendoia/ha-shutter-planner/commit/b59f991c54492a2baf3d62b9fa916d5342894903))
+* leave a shutter set ajar before its day until it opens ([#20](https://github.com/Aarklendoia/ha-shutter-planner/issues/20)) ([c686398](https://github.com/Aarklendoia/ha-shutter-planner/commit/c6863981c3d8cf003ba579e954eabc1923b0ea21))
+
 ## [0.4.0](https://github.com/Aarklendoia/ha-shutter-planner/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
