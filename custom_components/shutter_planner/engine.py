@@ -70,6 +70,8 @@ class Settings:
     winter_below: float = 16.0
     # A shutter moved by hand in the day is left alone this long.
     manual_pause: timedelta = timedelta(hours=2)
+    # A bedroom closed by hand in the day, someone resting: this long, the night at the latest.
+    bedroom_pause: timedelta = timedelta(hours=4)
 
 
 @dataclass(frozen=True)
@@ -228,5 +230,5 @@ def left_alone_until(
     if now < opens:
         return opens
     if shutter.room is Room.BEDROOM and position <= RESTING:
-        return night
+        return min(now + settings.bedroom_pause, night)
     return now + settings.manual_pause

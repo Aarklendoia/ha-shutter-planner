@@ -159,9 +159,11 @@ def july(hour: int, minute: int = 0, day: int = 15) -> datetime:
     [
         # In the day: the pause.
         (EAST, 50, july(10), july(12)),
-        # A bedroom closed in the day: someone rests, until the night.
-        (BEDROOM, 0, july(15), july(23)),
-        (BEDROOM, 2, july(15), july(23)),
+        # A bedroom closed in the day: someone rests, a longer pause.
+        (BEDROOM, 0, july(15), july(19)),
+        (BEDROOM, 2, july(15), july(19)),
+        # The night at the latest.
+        (BEDROOM, 0, july(21), july(23)),
         (BEDROOM, 30, july(15), july(17)),
         # Before its opening: until it.
         (EAST, 100, july(6), july(7, 30)),
@@ -178,6 +180,12 @@ def test_left_alone(shutter: Shutter, position: int, now: datetime, until: datet
 def test_left_alone_for_the_pause_chosen() -> None:
     house = replace(HOUSE, manual_pause=timedelta(minutes=30))
     assert left_alone_until(EAST, 50, july(10), house) == july(10, 30)
+
+
+def test_a_closed_bedroom_is_left_for_its_own_pause() -> None:
+    house = replace(HOUSE, bedroom_pause=timedelta(minutes=90))
+    assert left_alone_until(BEDROOM, 0, july(10), house) == july(11, 30)
+    assert left_alone_until(BEDROOM, 50, july(10), house) == july(12)
 
 
 def test_opened_in_the_morning_its_day_begins() -> None:

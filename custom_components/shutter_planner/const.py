@@ -22,6 +22,7 @@ CONF_SUMMER_FROM = "summer_from"
 CONF_WINTER_BELOW = "winter_below"
 CONF_MAX_CLOUDS = "max_clouds"
 CONF_MANUAL_PAUSE = "manual_pause"
+CONF_BEDROOM_PAUSE = "bedroom_pause"
 
 # A facade.
 CONF_AZIMUTH = "azimuth"
@@ -45,6 +46,7 @@ CONF_EVENING_POSITION = "evening_position"
 DEFAULT_MAX_CLOUDS = 60
 # Minutes.
 DEFAULT_MANUAL_PAUSE = 120
+DEFAULT_BEDROOM_PAUSE = 240
 DEFAULT_LIGHT_THRESHOLD = 25000
 DEFAULT_SOLAR_THRESHOLD = 1.5
 
