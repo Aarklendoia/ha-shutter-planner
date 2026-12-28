@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.shutter_planner import coordinator
-from tests.common import KITCHEN, PARIS, entry_with, start, told
+from tests.common import KITCHEN, PARIS, entry_with, start, sun, told
 
 DRIVE = "switch.shutter_planner_drive_the_shutters"
 HOLD = "switch.kitchen_keep_as_is"
@@ -141,6 +141,57 @@ async def test_opened_in_the_morning_its_day_begins(
     assert hass.states.get(HOLD).state == "off"
     await later(hass, freezer, 600)
     assert not commands
+
+
+async def test_set_ajar_it_waits_for_dawn(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    freezer.move_to(datetime(2026, 7, 15, 7, 0, tzinfo=PARIS))
+    sun(hass, -10, 60)
+    hass.states.async_set(COVER, "closed", {"current_position": 0})
+    entry = entry_with(KITCHEN)
+    await start(hass, entry)
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    await move(hass, freezer, 30)
+    assert told(hass) == ("unknown", "ajar")
+
+    # The hour of opening passes, still dark, and a restart: left ajar.
+    await at(hass, freezer, datetime(2026, 7, 15, 7, 45, tzinfo=PARIS))
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    await later(hass, freezer, 600)
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert told(hass) == ("unknown", "ajar")
+    assert not commands
+
+    sun(hass, 0, 65)
+    await hass.async_block_till_done()
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert told(hass) == ("100", "day")
+    assert sent(commands) == [100]
+
+
+async def test_closed_again_after_ajar_its_night_goes_on(
+    hass: HomeAssistant, house, freezer: FrozenDateTimeFactory, commands: list[ServiceCall]
+) -> None:
+    freezer.move_to(datetime(2026, 7, 15, 7, 0, tzinfo=PARIS))
+    sun(hass, -10, 60)
+    hass.states.async_set(COVER, "closed", {"current_position": 0})
+    await start(hass, entry_with(KITCHEN))
+    await later(hass, freezer, 120)
+    await drive(hass, freezer)
+    await move(hass, freezer, 30)
+    await move(hass, freezer, 0)
+    assert told(hass) == ("0", "night")
+    assert hass.states.get(HOLD).state == "off"
+    assert not commands
+
+    await at(hass, freezer, datetime(2026, 7, 15, 7, 45, tzinfo=PARIS))
+    sun(hass, 0, 65)
+    await hass.async_block_till_done()
+    await later(hass, freezer, coordinator.APPLY_DELAY + 1)
+    assert sent(commands) == [100]
 
 
 async def test_a_bedroom_closed_in_the_day_rests_longer(

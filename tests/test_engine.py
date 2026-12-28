@@ -14,9 +14,11 @@ from custom_components.shutter_planner.engine import (
     Season,
     Settings,
     Shutter,
-    day_started_until,
     decide,
+    ends_ajar,
+    is_set_ajar,
     left_alone_until,
+    morning_until,
     season_of,
     starts_day,
 )
@@ -191,9 +193,33 @@ def test_a_closed_bedroom_is_left_for_its_own_pause() -> None:
 def test_opened_in_the_morning_its_day_begins() -> None:
     night, day = Decision(0, Reason.NIGHT), Decision(100, Reason.DAY)
     assert starts_day(night, 100, july(8))
-    assert day_started_until(july(8)) == july(12)
+    assert morning_until(july(8)) == july(12)
     # Only from the night, only opened, only in the morning.
     assert not starts_day(day, 100, july(8))
     assert not starts_day(night, 5, july(8))
     assert not starts_day(night, 100, july(12))
     assert not starts_day(None, 100, july(8))
+
+
+def test_set_ajar_before_its_day() -> None:
+    night, ajar = Decision(0, Reason.NIGHT), Decision(None, Reason.AJAR)
+    day = Decision(100, Reason.DAY)
+    assert is_set_ajar(night, 30, july(7))
+    assert not starts_day(night, 30, july(7))
+    # Moved again while ajar: still ajar, its day, or its night.
+    assert is_set_ajar(ajar, 50, july(7))
+    assert starts_day(ajar, 95, july(7))
+    assert ends_ajar(ajar, 0)
+    # Only before its day, only in the morning.
+    assert not is_set_ajar(day, 30, july(8))
+    assert not is_set_ajar(night, 30, july(23, 30))
+    assert not is_set_ajar(None, 30, july(7))
+    assert not ends_ajar(night, 0)
+
+
+def test_ajar_until_its_day_begins() -> None:
+    until = july(12)
+    assert result(EAST, at(7, ajar_until=until)) == (None, Reason.AJAR)
+    # Past the hour but before dawn, still ajar.
+    assert result(EAST, at(8, elevation=-10, ajar_until=until)) == (None, Reason.AJAR)
+    assert result(EAST, at(8, ajar_until=until)) == (100, Reason.DAY)

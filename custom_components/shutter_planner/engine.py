@@ -22,6 +22,8 @@ NOON = time(12, 0)
 RESTING = 2
 # Opened by hand beyond this, a shutter is no longer at night.
 AJAR = 5
+# Opened by hand at least this far, it is fully open; short of it, only ajar.
+FULLY_OPEN = 95
 
 
 class Season(StrEnum):
@@ -40,6 +42,7 @@ class Reason(StrEnum):
 
     LOCKED = "locked"
     NIGHT = "night"
+    AJAR = "ajar"
     EVENING = "evening"
     AWAY_SUN = "away_sun"
     AWAY_INSULATION = "away_insulation"
@@ -113,6 +116,8 @@ class Conditions:
     locked_until: datetime | None = None
     # Opened by hand before its time: its day has begun, until then.
     day_advanced_until: datetime | None = None
+    # Set ajar by hand before its time: left so until its day begins, or until then.
+    ajar_until: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -179,6 +184,8 @@ def decide(shutter: Shutter, cond: Conditions, settings: Settings) -> Decision:
             return Decision(shutter.evening_position, Reason.EVENING)
         return Decision(CLOSED, Reason.NIGHT)
     if not day_begun:
+        if cond.ajar_until is not None and cond.ajar_until > now:
+            return Decision(None, Reason.AJAR)
         return Decision(CLOSED, Reason.NIGHT)
 
     facing = is_facing(shutter, cond.azimuth, cond.elevation)
@@ -202,18 +209,28 @@ def decide(shutter: Shutter, cond: Conditions, settings: Settings) -> Decision:
     return Decision(OPEN, Reason.DAY)
 
 
+def before_its_day(before: Decision | None, now: datetime) -> bool:
+    """In the morning, while the shutter is still at night."""
+    return now.time() < NOON and before is not None and before.reason in (Reason.NIGHT, Reason.AJAR)
+
+
 def starts_day(before: Decision | None, position: int, now: datetime) -> bool:
     """Opened by hand in the morning while still at night: its day begins, rather than a pause."""
-    return (
-        now.time() < NOON
-        and before is not None
-        and before.reason is Reason.NIGHT
-        and position > AJAR
-    )
+    return before_its_day(before, now) and position >= FULLY_OPEN
 
 
-def day_started_until(now: datetime) -> datetime:
-    """A day begun by hand holds until noon."""
+def is_set_ajar(before: Decision | None, position: int, now: datetime) -> bool:
+    """Partly opened by hand while still at night: left so until its day begins."""
+    return before_its_day(before, now) and AJAR < position < FULLY_OPEN
+
+
+def ends_ajar(before: Decision | None, position: int) -> bool:
+    """Closed again by hand after being ajar: back to its night."""
+    return before is not None and before.reason is Reason.AJAR and position <= AJAR
+
+
+def morning_until(now: datetime) -> datetime:
+    """What is done by hand before the day holds until noon at the latest."""
     return datetime.combine(now.date(), NOON, now.tzinfo)
 
 
